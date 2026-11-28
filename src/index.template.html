@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="An interactive operations research portfolio project exploring critical chest pain triage with Erlang C and pentagonal fuzzy queueing.">
+<title>Triage Queue Lab | Supriya Nagpal</title>
+<style>/* PROJECT_CSS */</style>
+</head>
+<body>
+<header class="site-header">
+  <div class="shell nav"><a class="brand" href="#top"><span class="brand-mark" aria-hidden="true">∿</span> Triage Queue Lab</a>
+  <nav aria-label="Page sections"><a href="#explore">Explorer</a><a href="#evidence">Study data</a><a href="#method">Method</a></nav></div>
+</header>
+<main id="top">
+<section class="hero shell" aria-labelledby="hero-title">
+  <div class="hero-copy">
+    <p class="eyebrow">Operations research · Supriya Nagpal</p>
+    <h1 id="hero-title">How much can<br> triage waits <em>change?</em></h1>
+    <p>Explore how changing arrival intensity, assessment duration and the number of parallel nurses affects a modeled critical chest pain queue.</p>
+    <div class="hero-actions">
+      <a class="primary" href="#explore">Explore scenarios <span aria-hidden="true">↓</span></a>
+      <a class="paper-link" href="https://www.researchgate.net/publication/404814467_Critical_Chest_Pain_Triage_Optimization_Using_Pentagonal_Fuzzy_Multi-Server_Queueing_Analysis">Read the paper <span aria-hidden="true">↗</span></a>
+    </div>
+  </div>
+  <div class="hero-figure">
+    <p class="eyebrow">Annual-average model</p>
+    <div class="hero-numbers">
+      <div><strong>1,366</strong><span>reported encounters</span></div>
+      <div><strong>3</strong><span>parallel nurses</span></div>
+    </div>
+    <div class="flow is-playing" id="patient-flow" role="img" aria-label="Arrivals join one shared queue served by three parallel nurses">
+      <div><i></i><i></i><i></i><small>Arrivals</small></div><b aria-hidden="true">→</b>
+      <div class="lane"><i></i><i></i><i></i><small>Shared queue</small></div><b aria-hidden="true">→</b>
+      <div class="staff"><i></i><i></i><i></i><small>Three nurses</small></div>
+      <span class="flow-track" aria-hidden="true"><span class="flow-patient"></span></span>
+    </div>
+    <button type="button" class="flow-replay motion-control" id="flow-replay">Replay illustrative flow</button>
+    <div class="hero-foot">Modeled utilization per nurse <strong id="baseline-util">0.94%</strong></div>
+  </div>
+</section>
+<section class="workbench" id="explore">
+  <div class="shell">
+    <div class="section-heading">
+      <div><p class="eyebrow">Scenario explorer</p><h2>Stress-test the model</h2></div>
+      <p>Set the input range with the α-cut, then compare the modeled results by staffing level.</p>
+    </div>
+    <div class="lab">
+      <aside class="controls card" aria-label="Scenario controls">
+        <h3>Scenario settings</h3>
+        <div class="presets" aria-label="Presets"><button type="button" data-preset="study">Study inputs</button><button type="button" data-preset="surge">Demand surge</button><button type="button" data-preset="edge">Near capacity</button></div>
+        <label for="servers">Parallel nurses</label>
+        <select id="servers"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option><option>6</option></select>
+        <label for="alpha">Membership level α <output id="alpha-value" for="alpha"></output></label>
+        <input id="alpha" type="range" min="0" max="1" step="0.05" value="0">
+        <div class="scale"><span>Full support</span><span>Modal estimate</span></div>
+        <label for="demand">Arrival multiplier <output id="demand-value" for="demand"></output></label>
+        <input id="demand" type="range" min="0.5" max="60" step="0.5" value="1">
+        <label for="duration">Assessment duration multiplier <output id="duration-value" for="duration"></output></label>
+        <input id="duration" type="range" min="0.5" max="3" step="0.05" value="1">
+        <p id="input-ranges" class="input-ranges"></p>
+        <p class="muted">Multipliers other than 1× are hypothetical.</p>
+        <a class="mobile-results" href="#scenario-results">View results ↓</a>
+      </aside>
+      <div class="results" id="scenario-results">
+        <div class="stats" id="stats" aria-label="Scenario metric bounds"></div>
+        <div class="chart-card card">
+          <div class="chart-heading"><div><h3>Performance envelope</h3><p id="envelope-units">Bounds by membership level α</p></div>
+          <div><label for="metric">Metric</label><select id="metric"><option value="wq">Mean queue wait</option><option value="rho">Utilization</option><option value="pw">Probability of wait</option><option value="lq">Mean queue length</option><option value="ls">Mean system occupancy</option><option value="ws">Mean total time</option></select></div></div>
+          <div class="chart"><canvas id="envelope" role="img" aria-label="Fuzzy performance bounds by alpha"></canvas></div>
+          <div class="legend envelope-legend"><span><i></i> Lower bound</span><span><i></i> Upper bound</span><span><i></i> Selected α</span></div>
+          <p class="chart-note" id="stability" role="status"></p>
+        </div>
+      </div>
+    </div>
+    <div class="explorer-visuals">
+      <section class="card chart-card heatmap-panel" id="heatmap-panel" aria-labelledby="map-title">
+        <h3 id="map-title">Staffing and demand heatmap</h3>
+        <p id="map-description">Upper utilization by staffing and arrival multiplier. Select any cell to load that scenario.</p>
+        <div class="scroll map-scroll">
+          <table class="heatmap" aria-describedby="map-description"><caption class="sr-only">Upper utilization by nurse count and arrival multiplier</caption><thead id="heatmap-head"></thead><tbody id="heatmap-body"></tbody></table>
+        </div>
+        <div class="mobile-heatmap">
+          <label for="heatmap-demand">Arrival multiplier to compare</label>
+          <select id="heatmap-demand"></select>
+          <div id="heatmap-touch" class="heatmap-touch" role="group" aria-label="Utilization by nurse count"></div>
+        </div>
+        <div class="legend heatmap-legend">
+          <span><i class="load-light"></i> Below 60%</span>
+          <span><i class="load-rising"></i> 60% to below 85%</span>
+          <span><i class="load-near"></i> 85% to below 100%</span>
+          <span><i class="load-over"></i> At or above 100%</span>
+        </div>
+        <p class="chart-note" id="heatmap-context"></p>
+      </section>
+      <section class="card chart-card" aria-labelledby="membership-title">
+        <div class="chart-heading">
+          <div><h3 id="membership-title">Fuzzy input membership</h3><p id="membership-unit"></p></div>
+          <div><label for="membership-metric">Input</label><select id="membership-metric"><option value="lambda">Arrivals</option><option value="mu">Service</option></select></div>
+        </div>
+        <div class="chart small-chart"><canvas id="membership" role="img" aria-label="Pentagonal fuzzy input membership"></canvas></div>
+        <p class="chart-note cut-note" id="membership-cut"></p>
+        <button type="button" class="cut-play motion-control" id="cut-play">Play α sweep</button>
+      </section>
+    </div>
+    <div class="card comparison">
+      <div class="chart-heading"><div><h3>Staffing comparison</h3><p id="comparison-label"></p></div><button type="button" id="export">Download scenario CSV</button></div>
+      <div class="scroll"><table class="staffing-table"><caption class="sr-only">Comparison of staffing scenarios</caption><thead><tr><th scope="col">Nurses</th><th scope="col">Upper utilization</th><th scope="col">Lower mean wait</th><th scope="col">Upper mean wait</th><th scope="col">Cut stability</th></tr></thead><tbody id="staffing"></tbody></table></div>
+    </div>
+  </div>
+</section>
+<section class="shell secondary" id="evidence">
+  <div class="section-heading"><div><p class="eyebrow">Study data</p><h2>What the paper reports</h2></div><p>Monthly aggregates from Table 1 and an audit of the published wait-time bounds. <a href="#paper-figures">View the original figures ↓</a></p></div>
+  <div class="evidence-grid">
+    <div class="card chart-card">
+      <div class="chart-heading"><div><h3>Monthly study pattern</h3><p>Table 1 · Arora Neuro Centre, Ludhiana</p></div><div><label for="monthly-metric">Measure</label><select id="monthly-metric"><option value="1">Cases</option><option value="2">Assessment time</option></select></div></div>
+      <div class="chart"><canvas id="monthly" role="img" aria-label="Monthly study pattern"></canvas></div>
+      <details><summary>View monthly values</summary><div class="scroll"><table><caption class="sr-only">Monthly rows from Table 1</caption><thead><tr><th scope="col">Month</th><th scope="col">Cases</th><th scope="col">Mean assessment (min)</th></tr></thead><tbody id="month-rows"></tbody></table></div></details>
+      <p class="chart-note">Monthly values are shown as published in Table 1. The annual baseline uses the study’s reported total of <strong>1,366</strong> encounters.</p>
+    </div>
+    <div class="card chart-card">
+      <h3>Published vs. recalculated</h3>
+      <p>Mean queue wait in minutes, using three servers and study inputs.</p>
+      <div class="chart small-chart"><canvas id="audit-chart" role="img" aria-label="Published and recalculated upper mean waits by alpha on a logarithmic scale. Exact values follow in the table."></canvas></div>
+      <div class="legend audit-legend"><span><i></i> Recalculated upper</span><span><i></i> Published upper</span></div>
+      <p class="chart-note">Upper bounds by α. Each y-axis step represents a tenfold change.</p>
+      <div class="scroll"><table><caption class="sr-only">Published and recalculated mean wait bounds</caption><thead><tr><th scope="col">α</th><th scope="col">Published bounds</th><th scope="col">Recalculated bounds</th></tr></thead><tbody id="audit"></tbody></table></div>
+      <p class="chart-note">Published values come from Table 2. The recalculation uses the methods-section rate knots and piecewise membership levels of 0, 0.5, 1, 0.5 and 0.</p>
+    </div>
+  </div>
+  <section class="paper-figures" id="paper-figures" aria-labelledby="paper-figures-title">
+    <h3 id="paper-figures-title">Original paper figures</h3>
+    <p>The four figures below are reproduced from the paper. Enlarge a figure to inspect its labels and axes.</p>
+    <div class="paper-gallery" id="paper-gallery">
+      <figure class="card">
+        <img src="assets/paper/figure-1.jpg" width="1130" height="576" loading="lazy" alt="Three monthly lines show case volume, peak-hour cases, and mean assessment time across the year.">
+        <figcaption><strong>Figure 1 · Twelve-month volume and assessment trends</strong><p>Page 69. The dashboard’s monthly chart uses the series from Table 1, which differs from this figure.</p><button type="button" class="figure-enlarge" data-figure="1" aria-label="Enlarge Figure 1">Enlarge figure ↗</button></figcaption>
+      </figure>
+      <figure class="card">
+        <img src="assets/paper/figure-2.jpg" width="1024" height="544" loading="lazy" alt="A shaded fuzzy membership curve for assessment duration peaks at 10.9 minutes with membership 1.">
+        <figcaption><strong>Figure 2 · Fuzzy membership for assessment duration</strong><p>Page 69. The interactive membership chart uses the arrival and service rate knots from the methods section.</p><button type="button" class="figure-enlarge" data-figure="2" aria-label="Enlarge Figure 2">Enlarge figure ↗</button></figcaption>
+      </figure>
+      <figure class="card">
+        <img src="assets/paper/figure-3.jpg" width="1468" height="749" loading="lazy" alt="Four plotted series show published lower and upper bounds for queue length and waiting time at each alpha level.">
+        <figcaption><strong>Figure 3 · Queue length and waiting time bounds by α</strong><p>Page 70. The published wait values in the dashboard audit come from Table 2, whose values differ from this figure.</p><button type="button" class="figure-enlarge" data-figure="3" aria-label="Enlarge Figure 3">Enlarge figure ↗</button></figcaption>
+      </figure>
+      <figure class="card">
+        <img src="assets/paper/figure-4.jpg" width="1053" height="650" loading="lazy" alt="Four plotted series show lower and upper bounds for the number of patients and total time in the system at each alpha level.">
+        <figcaption><strong>Figure 4 · System occupancy and total time bounds by α</strong><p>Page 71. Total time includes both waiting and assessment.</p><button type="button" class="figure-enlarge" data-figure="4" aria-label="Enlarge Figure 4">Enlarge figure ↗</button></figcaption>
+      </figure>
+    </div>
+  </section>
+</section>
+<section class="method" id="method">
+  <div class="shell secondary">
+    <p class="eyebrow">Reproducibility</p><h2>From paper to model</h2>
+    <div class="method-grid">
+      <article><h3>Annual and modal baselines</h3><p id="baseline-text"></p></article>
+      <article><h3>Fuzzy α-cuts</h3><p>At each α, the model interpolates the arrival and service rate intervals. It evaluates low demand with fast service and high demand with slow service. These extrema bound the selected queue metrics under independent variation within each cut.</p></article>
+      <article><h3>Assumptions and scope</h3><p>The M/M/c model assumes stationary Poisson arrivals, independent exponential service times, identical servers and a single first-come, first-served queue. This research demo is for education and scenario exploration. Clinical priority rules and parallel workloads are outside the model.</p></article>
+    </div>
+    <p class="source">Kumar, N. &amp; Nagpal, S. (2026). <cite><a href="https://www.researchgate.net/publication/404814467_Critical_Chest_Pain_Triage_Optimization_Using_Pentagonal_Fuzzy_Multi-Server_Queueing_Analysis">Critical Chest Pain Triage Optimization Using Pentagonal Fuzzy Multi-Server Queueing Analysis</a></cite>. IJARSCT, 6(14), 64–72. <a href="https://irh.inf.unideb.hu/~jsztrik/education/16/Queueing_Problems_Solutions_2021_Sztrik.pdf">Erlang C reference</a></p>
+  </div>
+</section>
+</main>
+<dialog class="figure-viewer" id="figure-viewer" aria-labelledby="figure-viewer-title">
+  <div class="figure-viewer-header">
+    <h3 id="figure-viewer-title"></h3>
+    <button type="button" id="figure-close" autofocus>Close</button>
+  </div>
+  <div class="figure-viewer-actions">
+    <button type="button" id="figure-actual-size" aria-pressed="false">Full size</button>
+    <a id="figure-download" download>Download original JPEG</a>
+  </div>
+  <div class="figure-viewport" id="figure-viewport" tabindex="0" role="region" aria-label="Scrollable figure">
+    <img id="figure-viewer-image" alt="">
+  </div>
+</dialog>
+<footer><div class="shell">Triage Queue Lab <span>Operations research portfolio · Supriya Nagpal</span></div></footer>
+<script>/* PROJECT_MODEL */</script>
+<script>/* PROJECT_APP */</script>
+</body>
+</html>
